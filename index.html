@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="간단 계산기" />
+  <title>간단 계산기</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Crect x='14' y='10' width='36' height='44' rx='7' fill='%23f8fafc'/%3E%3Crect x='19' y='16' width='26' height='9' rx='3' fill='%2394a3b8'/%3E%3Cg fill='%232563eb'%3E%3Ccircle cx='23' cy='33' r='3'/%3E%3Ccircle cx='32' cy='33' r='3'/%3E%3Ccircle cx='41' cy='33' r='3'/%3E%3Ccircle cx='23' cy='43' r='3'/%3E%3Ccircle cx='32' cy='43' r='3'/%3E%3Ccircle cx='41' cy='43' r='3'/%3E%3C/g%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-top: #172033;
+      --bg-bottom: #060a12;
+      --panel: rgba(17, 24, 39, 0.92);
+      --number: #263247;
+      --number-active: #34445f;
+      --function: #64748b;
+      --function-active: #7c8da5;
+      --operator: #f59e0b;
+      --operator-active: #fbbf24;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --shadow: rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #060a12;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+      background:
+        radial-gradient(circle at 50% -15%, rgba(59, 130, 246, 0.22), transparent 42%),
+        linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+    }
+
+    .calculator {
+      width: min(100%, 430px);
+      height: min(760px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      min-height: 560px;
+      display: grid;
+      grid-template-rows: minmax(150px, 1fr) minmax(390px, 1.7fr);
+      gap: 14px;
+      padding: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 30px;
+      background: var(--panel);
+      box-shadow: 0 24px 70px var(--shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .display {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      padding: 10px 8px 8px;
+      text-align: right;
+      overflow: hidden;
+    }
+
+    .title {
+      width: 100%;
+      margin-bottom: auto;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-align: left;
+    }
+
+    .history {
+      width: 100%;
+      min-height: 28px;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: clamp(16px, 4vw, 21px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result {
+      width: 100%;
+      color: var(--text);
+      font-size: clamp(44px, 12vw, 72px);
+      font-weight: 650;
+      line-height: 1.05;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 11px;
+      min-height: 0;
+    }
+
+    button {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0;
+      border-radius: 22px;
+      color: var(--text);
+      font: inherit;
+      font-size: clamp(24px, 6vw, 32px);
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      background: var(--number);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        0 7px 16px rgba(0, 0, 0, 0.22);
+      transition: transform 80ms ease, background-color 80ms ease, filter 80ms ease;
+    }
+
+    button:active,
+    button.pressed {
+      transform: scale(0.95);
+      background: var(--number-active);
+      filter: brightness(1.1);
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(147, 197, 253, 0.95);
+      outline-offset: 2px;
+    }
+
+    .function {
+      background: var(--function);
+    }
+
+    .function:active,
+    .function.pressed {
+      background: var(--function-active);
+    }
+
+    .operator,
+    .equals {
+      background: var(--operator);
+      color: #1f2937;
+    }
+
+    .operator:active,
+    .operator.pressed,
+    .equals:active,
+    .equals.pressed {
+      background: var(--operator-active);
+    }
+
+    .operator.selected {
+      background: #fff7ed;
+      color: #d97706;
+    }
+
+    .zero {
+      grid-column: span 2;
+      text-align: left;
+      padding-left: 31%;
+    }
+
+    .small-text {
+      font-size: clamp(19px, 5vw, 25px);
+    }
+
+    @media (max-height: 650px) {
+      .calculator {
+        min-height: 0;
+        height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        grid-template-rows: minmax(112px, 0.8fr) minmax(350px, 2fr);
+        gap: 9px;
+        padding: 12px;
+        border-radius: 24px;
+      }
+
+      .keypad {
+        gap: 8px;
+      }
+
+      button {
+        border-radius: 17px;
+      }
+
+      .title {
+        font-size: 12px;
+      }
+    }
+
+    @media (min-width: 700px) {
+      .calculator {
+        height: min(800px, calc(100dvh - 40px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="간단 계산기">
+    <section class="display" aria-live="polite" aria-atomic="true">
+      <div class="title">간단 계산기</div>
+      <div id="history" class="history"></div>
+      <div id="result" class="result">0</div>
+    </section>
+
+    <section class="keypad" aria-label="계산기 버튼">
+      <button class="function small-text" data-action="clear" aria-label="전체 지우기">AC</button>
+      <button class="function" data-action="sign" aria-label="양수 음수 전환">±</button>
+      <button class="function" data-action="percent" aria-label="퍼센트">%</button>
+      <button class="operator" data-action="operator" data-value="÷" aria-label="나누기">÷</button>
+
+      <button data-action="number" data-value="7">7</button>
+      <button data-action="number" data-value="8">8</button>
+      <button data-action="number" data-value="9">9</button>
+      <button class="operator" data-action="operator" data-value="×" aria-label="곱하기">×</button>
+
+      <button data-action="number" data-value="4">4</button>
+      <button data-action="number" data-value="5">5</button>
+      <button data-action="number" data-value="6">6</button>
+      <button class="operator" data-action="operator" data-value="−" aria-label="빼기">−</button>
+
+      <button data-action="number" data-value="1">1</button>
+      <button data-action="number" data-value="2">2</button>
+      <button data-action="number" data-value="3">3</button>
+      <button class="operator" data-action="operator" data-value="+" aria-label="더하기">+</button>
+
+      <button class="zero" data-action="number" data-value="0">0</button>
+      <button data-action="decimal" aria-label="소수점">.</button>
+      <button class="equals" data-action="equals" aria-label="계산 결과">=</button>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const resultEl = document.getElementById('result');
+      const historyEl = document.getElementById('history');
+      const buttons = [...document.querySelectorAll('button')];
+
+      let current = '0';
+      let previous = null;
+      let operator = null;
+      let waitingForOperand = false;
+      let justCalculated = false;
+
+      const operatorSymbols = {
+        '+': '+',
+        '−': '−',
+        '×': '×',
+        '÷': '÷'
+      };
+
+      function normalizeNumber(value) {
+        if (!Number.isFinite(value)) return '오류';
+        const rounded = Math.round((value + Number.EPSILON) * 1e12) / 1e12;
+        return String(rounded);
+      }
+
+      function formatDisplay(value) {
+        if (value === '오류') return value;
+        if (value === '' || value === '-') return value || '0';
+
+        const negative = value.startsWith('-');
+        const unsigned = negative ? value.slice(1) : value;
+        const [integerPart, decimalPart] = unsigned.split('.');
+        const integerNumber = Number(integerPart || '0');
+
+        if (!Number.isFinite(integerNumber)) return '오류';
+
+        const formattedInteger = integerNumber.toLocaleString('ko-KR', {
+          maximumFractionDigits: 0
+        });
+
+        return `${negative ? '-' : ''}${formattedInteger}${decimalPart !== undefined ? '.' + decimalPart : ''}`;
+      }
+
+      function shrinkFontIfNeeded() {
+        const length = resultEl.textContent.length;
+        if (length > 17) resultEl.style.fontSize = 'clamp(27px, 7vw, 42px)';
+        else if (length > 12) resultEl.style.fontSize = 'clamp(34px, 9vw, 54px)';
+        else resultEl.style.fontSize = '';
+      }
+
+      function updateDisplay() {
+        resultEl.textContent = formatDisplay(current);
+
+        if (previous !== null && operator) {
+          historyEl.textContent = `${formatDisplay(previous)} ${operatorSymbols[operator]}`;
+        } else {
+          historyEl.textContent = '';
+        }
+
+        buttons.forEach(button => {
+          const isSelected = button.dataset.action === 'operator' && button.dataset.value === operator && waitingForOperand;
+          button.classList.toggle('selected', isSelected);
+        });
+
+        shrinkFontIfNeeded();
+      }
+
+      function clearAll() {
+        current = '0';
+        previous = null;
+        operator = null;
+        waitingForOperand = false;
+        justCalculated = false;
+        updateDisplay();
+      }
+
+      function inputNumber(number) {
+        if (current === '오류' || waitingForOperand || justCalculated) {
+          current = number;
+          waitingForOperand = false;
+          justCalculated = false;
+        } else if (current === '0') {
+          current = number;
+        } else if (current.replace('-', '').replace('.', '').length < 15) {
+          current += number;
+        }
+        updateDisplay();
+      }
+
+      function inputDecimal() {
+        if (current === '오류' || waitingForOperand || justCalculated) {
+          current = '0.';
+          waitingForOperand = false;
+          justCalculated = false;
+        } else if (!current.includes('.')) {
+          current += '.';
+        }
+        updateDisplay();
+      }
+
+      function toggleSign() {
+        if (current === '오류' || current === '0') return;
+        current = current.startsWith('-') ? current.slice(1) : '-' + current;
+        updateDisplay();
+      }
+
+      function percent() {
+        if (current === '오류') return;
+        current = normalizeNumber(Number(current) / 100);
+        justCalculated = true;
+        updateDisplay();
+      }
+
+      function calculate(a, b, op) {
+        switch (op) {
+          case '+': return a + b;
+          case '−': return a - b;
+          case '×': return a * b;
+          case '÷': return b === 0 ? NaN : a / b;
+          default: return b;
+        }
+      }
+
+      function chooseOperator(nextOperator) {
+        if (current === '오류') {
+          clearAll();
+          return;
+        }
+
+        const inputValue = Number(current);
+
+        if (operator && waitingForOperand) {
+          operator = nextOperator;
+          updateDisplay();
+          return;
+        }
+
+        if (previous === null) {
+          previous = current;
+        } else if (operator) {
+          const result = calculate(Number(previous), inputValue, operator);
+          current = normalizeNumber(result);
+
+          if (current === '오류') {
+            previous = null;
+            operator = null;
+            waitingForOperand = false;
+            justCalculated = true;
+            updateDisplay();
+            return;
+          }
+
+          previous = current;
+        }
+
+        operator = nextOperator;
+        waitingForOperand = true;
+        justCalculated = false;
+        updateDisplay();
+      }
+
+      function equals() {
+        if (!operator || previous === null || current === '오류') return;
+
+        const leftText = previous;
+        const rightText = current;
+        const activeOperator = operator;
+        const result = calculate(Number(leftText), Number(rightText), activeOperator);
+        current = normalizeNumber(result);
+        historyEl.textContent = `${formatDisplay(leftText)} ${activeOperator} ${formatDisplay(rightText)} =`;
+        previous = null;
+        operator = null;
+        waitingForOperand = false;
+        justCalculated = true;
+        resultEl.textContent = formatDisplay(current);
+        buttons.forEach(button => button.classList.remove('selected'));
+        shrinkFontIfNeeded();
+      }
+
+      function backspace() {
+        if (waitingForOperand || justCalculated || current === '오류') return;
+        if (current.length <= 1 || (current.startsWith('-') && current.length === 2)) current = '0';
+        else current = current.slice(0, -1);
+        updateDisplay();
+      }
+
+      function handleAction(action, value) {
+        switch (action) {
+          case 'number': inputNumber(value); break;
+          case 'decimal': inputDecimal(); break;
+          case 'clear': clearAll(); break;
+          case 'sign': toggleSign(); break;
+          case 'percent': percent(); break;
+          case 'operator': chooseOperator(value); break;
+          case 'equals': equals(); break;
+        }
+      }
+
+      buttons.forEach(button => {
+        button.addEventListener('click', () => {
+          handleAction(button.dataset.action, button.dataset.value);
+        });
+      });
+
+      document.addEventListener('keydown', event => {
+        const key = event.key;
+        const keyMap = {
+          '/': '÷',
+          '*': '×',
+          '-': '−',
+          '+': '+'
+        };
+
+        if (/^[0-9]$/.test(key)) {
+          inputNumber(key);
+        } else if (key === '.') {
+          inputDecimal();
+        } else if (keyMap[key]) {
+          chooseOperator(keyMap[key]);
+        } else if (key === 'Enter' || key === '=') {
+          equals();
+        } else if (key === 'Escape' || key.toLowerCase() === 'c') {
+          clearAll();
+        } else if (key === 'Backspace' || key === 'Delete') {
+          backspace();
+        } else if (key === '%') {
+          percent();
+        } else {
+          return;
+        }
+
+        event.preventDefault();
+
+        const targetValue = keyMap[key] || key;
+        const targetButton = buttons.find(button => {
+          return button.dataset.value === targetValue ||
+            (key === 'Enter' && button.dataset.action === 'equals') ||
+            (key === '=' && button.dataset.action === 'equals') ||
+            ((key === 'Escape' || key.toLowerCase() === 'c') && button.dataset.action === 'clear');
+        });
+
+        if (targetButton) {
+          targetButton.classList.add('pressed');
+          setTimeout(() => targetButton.classList.remove('pressed'), 100);
+        }
+      });
+
+      let lastTouchEnd = 0;
+      document.addEventListener('touchend', event => {
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) event.preventDefault();
+        lastTouchEnd = now;
+      }, { passive: false });
+
+      updateDisplay();
+    })();
+  </script>
+</body>
+</html>
