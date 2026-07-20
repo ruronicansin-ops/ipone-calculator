@@ -1,1 +1,1 @@
-# ipone-calculator
+# iphone-calculator
